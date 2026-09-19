@@ -13,10 +13,13 @@ use crate::{StableTorchResult, Tensor, TensorAccess};
 /// Options for conv2d.
 #[derive(Copy, Clone, Debug)]
 pub struct Conv2dOptions {
+    /// The stride of the convolving kernel. Can be a single number or a tuple (sH, sW). PyTorch uses (1, 1) as default.
     pub stride: (i64, i64),
-    /// The first int is used for the height dimension, and the second int for the width dimension
+    /// Implicit padding on both sides of the input. tuple (padH, padW). Default: (0, 0)
     pub padding: (i64, i64),
+    /// The spacing between kernel elements. Can be a single number or a tuple (dH, dW). Default: (1, 1)
     pub dilation: (i64, i64),
+    /// split input into groups, both `in_channels` and `out_channels` should be divisible by the number of groups. Default: 1
     pub groups: i64,
 }
 impl Default for Conv2dOptions {
@@ -59,10 +62,15 @@ pub fn conv2d<I: TensorAccess, W: TensorAccess>(
 /// Options for conv2d transpose.
 #[derive(Copy, Clone, Debug)]
 pub struct ConvTranspose2dOptions {
+    /// The stride of the convolving kernel. Can be a single number or a tuple (sH, sW). PyTorch uses (1, 1) as default.
     pub stride: (i64, i64),
+    /// Implicit padding on both sides of the input. tuple (padH, padW). Default: (0, 0)
     pub padding: (i64, i64),
+    /// Additional size added to one side of each dimension in the output shape. Can be a single number or a tuple (out_padH, out_padW). Default: (0, 0)
     pub output_padding: (i64, i64),
+    /// split input into groups, both `in_channels` should be divisible by the number of groups. Default: 1
     pub groups: i64,
+    /// The spacing between kernel elements. Can be a single number or a tuple (dH, dW). Default: (1, 1)
     pub dilation: (i64, i64),
 }
 impl Default for ConvTranspose2dOptions {
@@ -110,8 +118,11 @@ pub fn conv_transpose2d<T: TensorAccess>(
 pub struct MaxPool2dDOptions {
     /// Stride to use, if unset defaults to kernel_size.
     pub stride: Option<(i64, i64)>,
+    /// Implicit negative infinity padding to be added on both sides, defaults to (0, 0).
     pub padding: (i64, i64),
+    /// A parameter that controls the stride of elements in the window, defaults to (1, 1).
     pub dilation: (i64, i64),
+    /// When True, will use ceil instead of floor to compute the output shape, defaults to false.
     pub ceil_mode: bool,
 }
 impl Default for MaxPool2dDOptions {
