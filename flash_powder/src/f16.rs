@@ -19,18 +19,17 @@ impl F16 {
 
         let exp = ((h >> 10) & 0x1f) as i32;
         let mantissa = (h & 0x3ff) as u32;
-        let val: f64;
-        if exp == 0 {
-            val = ldexp(mantissa as f64, -24);
+        let val: f64 = if exp == 0 {
+            ldexp(mantissa as f64, -24)
         } else if exp != 31 {
-            val = ldexp(mantissa as f64 + 1024.0, exp - 25);
+            ldexp(mantissa as f64 + 1024.0, exp - 25)
         } else {
-            val = if mantissa == 0 {
+            if mantissa == 0 {
                 f64::INFINITY
             } else {
                 f64::NAN
-            };
-        }
+            }
+        };
         if h & 0x8000 != 0 { -val } else { val }
     }
 }

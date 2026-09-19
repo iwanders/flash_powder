@@ -1,7 +1,6 @@
 use flash_powder::torch_stable::aoti_torch::StableIValue;
 use flash_powder::torch_stable::unsafe_call_dispatch_bail;
-use flash_powder::{self as fp, TensorAccess as _};
-use flash_powder::{StableTorchResult, Ten, TenMut, Tensor};
+use flash_powder::{StableTorchResult, Tensor};
 use flash_powder::{TensorAccess, prelude::*};
 use torch_stable::stable::tensor::Tensor as StableTensor;
 
@@ -82,10 +81,10 @@ pub fn main() -> anyhow::Result<()> {
     let b = b.requires_grad()?;
 
     let c_3: Tensor = 3.0.try_into()?;
-    let Q = c_3.mul(&a)?.mul(&a)?.mul(&a)?.sub(&b.mul(&b)?)?;
+    let q = c_3.mul(&a)?.mul(&a)?.mul(&a)?.sub(&b.mul(&b)?)?;
     let external_grad: Tensor = [1., 1.].try_into()?;
 
-    let _ = Q.backward(&[], Some(&external_grad), None, Some(true))?;
+    let _ = q.backward(&[], Some(&external_grad), None, Some(true))?;
 
     /*
     [W827 19:47:26.609869767 engine.cpp:1307] Warning: Using backward() with create_graph=True will create a reference cycle between the parameter and its gradient which can cause a memory leak. We recommend using autograd.grad when creating the graph to avoid this. If you have to use this function, make sure to reset the .grad fields of your parameters to None after use to break the cycle and avoid the leak. (function operator())
