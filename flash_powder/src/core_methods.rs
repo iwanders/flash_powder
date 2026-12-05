@@ -30,7 +30,7 @@ use torch_stable::{aoti_torch::*, unsafe_call_dispatch_panic};
 
 use torch_stable::headeronly::core::MemoryFormat;
 #[derive(Copy, Clone, Debug, Default)]
-pub struct MeanOptions {
+pub struct DimKeepdimDtype {
     pub dim: Option<usize>,
     pub keepdim: bool,
     pub dtype: Option<DType>,
@@ -177,7 +177,7 @@ pub trait CoreMethods: TensorAccess + TensorProperties {
     /// - [native_functions.yaml](https://github.com/pytorch/pytorch/blob/v2.12.0-rc2/aten/src/ATen/native/native_functions.yaml#L4055)
     /// - [pytorch method](https://docs.pytorch.org/docs/2.12/generated/torch.Tensor.mean.html)
     /// - [pytorch function](https://docs.pytorch.org/docs/2.12/generated/torch.mean.html#torch.mean)
-    fn mean_dim(&self, mean_options: &MeanOptions) -> StableTorchResult<Tensor> {
+    fn mean_dim(&self, mean_options: &DimKeepdimDtype) -> StableTorchResult<Tensor> {
         // https://github.com/pytorch/pytorch/blob/v2.12.0-rc2/aten/src/ATen/native/native_functions.yaml#L4489
         let as_array = mean_options.dim.as_ref().map(|z| [*z]);
         let as_array = as_array.as_ref().map(|a| a.as_slice());
@@ -244,7 +244,7 @@ pub trait CoreMethods: TensorAccess + TensorProperties {
     /// - [native_functions.yaml](https://github.com/pytorch/pytorch/blob/v2.15.0/aten/src/ATen/native/native_functions.yaml#L5824)
     /// - [pytorch method](https://docs.pytorch.org/docs/2.12/generated/torch.Tensor.mean.html)
     /// - [pytorch function](https://docs.pytorch.org/docs/2.12/generated/torch.mean.html#torch.mean)
-    fn sum_dim(&self, mean_options: &MeanOptions) -> StableTorchResult<Tensor> {
+    fn sum_dim(&self, mean_options: &DimKeepdimDtype) -> StableTorchResult<Tensor> {
         let as_array = mean_options.dim.as_ref().map(|z| [*z]);
         let as_array = as_array.as_ref().map(|a| a.as_slice());
         let mut stack: [StableIValue; 4] = [
@@ -1077,7 +1077,7 @@ mod test {
         assert_eq!(mean.dim(), 0); // #PYTHON mean.dim()
         assert_eq!(mean.f32s_ref()?, &[8.5f32]); // #PYTHON list(mean.view(-1).tolist())
 
-        let mean_0 = d.mean_dim(&MeanOptions {
+        let mean_0 = d.mean_dim(&DimKeepdimDtype {
             dim: Some(0),
             ..Default::default()
         })?;
@@ -1090,21 +1090,21 @@ mod test {
             ]
         ); // #PYTHON list(mean_0.view(-1).tolist())
 
-        let mean_1 = d.mean_dim(&MeanOptions {
+        let mean_1 = d.mean_dim(&DimKeepdimDtype {
             dim: Some(1),
             ..Default::default()
         })?;
         assert_eq!(mean_1.sizes(), &[1, 4]); // #PYTHON list(mean_1.shape)
         assert_eq!(mean_1.f32s_ref()?, &[7.0f32, 8.0, 9.0, 10.0]); // #PYTHON list(mean_1.view(-1).tolist())
 
-        let mean_2 = d.mean_dim(&MeanOptions {
+        let mean_2 = d.mean_dim(&DimKeepdimDtype {
             dim: Some(2),
             ..Default::default()
         })?;
         assert_eq!(mean_2.sizes(), &[1, 4]); // #PYTHON list(mean_2.shape)
         assert_eq!(mean_2.f32s_ref()?, &[2.5f32, 6.5, 10.5, 14.5]); // #PYTHON list(mean_2.view(-1).tolist())
 
-        let mean_1_double = d.mean_dim(&MeanOptions {
+        let mean_1_double = d.mean_dim(&DimKeepdimDtype {
             dim: Some(1),
             dtype: Some(DType::F64),
             ..Default::default()
@@ -1859,7 +1859,7 @@ mod test {
             [0.3637, -0.9906, -0.4752, -1.5197],
         ]
         .try_into()?;
-        let sum_dim1 = x.sum_dim(&MeanOptions {
+        let sum_dim1 = x.sum_dim(&DimKeepdimDtype {
             dim: Some(1),
             ..Default::default()
         })?;
