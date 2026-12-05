@@ -227,6 +227,18 @@ pub trait CoreMethods: TensorAccess + TensorProperties {
         Ok(r)
     }
 
+    /// Sum of this tensor.
+    ///
+    /// - [native_functions.yaml](https://github.com/pytorch/pytorch/blob/v2.15.0/aten/src/ATen/native/native_functions.yaml#L5814)
+    /// - [tensor method](https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.sum.html)
+    /// - [pytorch function](https://docs.pytorch.org/docs/2.15/generated/torch.sum.html)
+    fn sum(&self, dtype: Option<DType>) -> StableTorchResult<Tensor> {
+        let mut stack: [StableIValue; 2] = [self.get_tensor().into(), (&dtype).into()];
+        unsafe_call_dispatch_bail!("aten::sum", "", stack.as_mut_slice());
+        let r: Tensor = Tensor::new(stack[0].try_into().unwrap());
+        Ok(r)
+    }
+
     /// Perform a full clone of the tensor, not a lazy one.
     ///
     /// This is different from [`Tensor::clone`], which calls [`Self::lazy_clone`] because this actually performs the
@@ -1798,6 +1810,20 @@ mod test {
             assert_eq!(a_from_cuda_in_cpu.dtype(), DType::F32);
             assert!(a_in_cpu.is_equal(&a_from_cuda_in_cpu)?);
         }
+
+        Ok(())
+    }
+
+    #[test]
+    fn test_flash_powder_sum() -> StableTorchResult<()> {
+        /*
+            #|PYTHON
+            x = torch.tensor([[ 0.1133, -0.9567,  0.2958]])
+            sum_result = x.sum()
+        */
+        let x: Tensor = [[0.1133, -0.9567, 0.2958]].try_into()?;
+        let sum_none = x.sum(None)?;
+        assert_eq!(sum_none.f64s_ref()?, &[-0.5476000000000001]); // #PYTHON sum_result.tolist()
 
         Ok(())
     }
