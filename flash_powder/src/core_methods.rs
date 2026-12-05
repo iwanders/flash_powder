@@ -239,6 +239,25 @@ pub trait CoreMethods: TensorAccess + TensorProperties {
         Ok(r)
     }
 
+    /// Mean of this tensor.
+    ///
+    /// - [native_functions.yaml](https://github.com/pytorch/pytorch/blob/v2.15.0/aten/src/ATen/native/native_functions.yaml#L5824)
+    /// - [pytorch method](https://docs.pytorch.org/docs/2.12/generated/torch.Tensor.mean.html)
+    /// - [pytorch function](https://docs.pytorch.org/docs/2.12/generated/torch.mean.html#torch.mean)
+    fn sum_dim(&self, mean_options: &MeanOptions) -> StableTorchResult<Tensor> {
+        let as_array = mean_options.dim.as_ref().map(|z| [*z]);
+        let as_array = as_array.as_ref().map(|a| a.as_slice());
+        let mut stack: [StableIValue; 4] = [
+            self.get_tensor().into(),
+            (&as_array).into(),
+            mean_options.keepdim.into(),
+            (&mean_options.dtype).into(),
+        ];
+        unsafe_call_dispatch_bail!("aten::sum", "dim_IntList", stack.as_mut_slice());
+        let r: Tensor = Tensor::new(stack[0].try_into().unwrap());
+        Ok(r)
+    }
+
     /// Perform a full clone of the tensor, not a lazy one.
     ///
     /// This is different from [`Tensor::clone`], which calls [`Self::lazy_clone`] because this actually performs the
@@ -1815,16 +1834,44 @@ mod test {
     }
 
     #[test]
-    fn test_flash_powder_sum() -> StableTorchResult<()> {
+    fn test_flash_powder_sum_sumdim() -> StableTorchResult<()> {
         /*
             #|PYTHON
             x = torch.tensor([[ 0.1133, -0.9567,  0.2958]])
             sum_result = x.sum()
         */
-        let x: Tensor = [[0.1133, -0.9567, 0.2958]].try_into()?;
+        let x: Tensor = [[0.1133f32, -0.9567, 0.2958]].try_into()?;
         let sum_none = x.sum(None)?;
-        assert_eq!(sum_none.f64s_ref()?, &[-0.5476000000000001]); // #PYTHON sum_result.tolist()
+        assert_eq!(sum_none.f32s_ref()?, &[-0.5476000308990479]); // #PYTHON sum_result.tolist()
 
+        /*
+            #|PYTHON
+            x = torch.tensor([[ 0.0569, -0.2475,  0.0737, -0.3429],
+                    [-0.2993,  0.9138,  0.9337, -1.6864],
+                    [ 0.1132,  0.7892, -0.1003,  0.5688],
+                    [ 0.3637, -0.9906, -0.4752, -1.5197]])
+            sum_dim1 = torch.sum(x, 1)
+        */
+        let x: Tensor = [
+            [0.0569f32, -0.2475, 0.0737, -0.3429],
+            [-0.2993, 0.9138, 0.9337, -1.6864],
+            [0.1132, 0.7892, -0.1003, 0.5688],
+            [0.3637, -0.9906, -0.4752, -1.5197],
+        ]
+        .try_into()?;
+        let sum_dim1 = x.sum_dim(&MeanOptions {
+            dim: Some(1),
+            ..Default::default()
+        })?;
+        assert_eq!(
+            sum_dim1.f32s_ref()?,
+            &[
+                -0.45980000495910645,
+                -0.13819992542266846,
+                1.3708999156951904,
+                -2.621799945831299
+            ]
+        ); // #PYTHON sum_dim1.tolist()
         Ok(())
     }
 }
